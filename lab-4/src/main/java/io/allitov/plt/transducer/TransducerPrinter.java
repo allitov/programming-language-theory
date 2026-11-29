@@ -8,8 +8,8 @@ import lombok.experimental.UtilityClass;
 public class TransducerPrinter {
 
     public String format(Configuration configuration) {
-        return "(" + configuration.state() + ", " + formatInput(configuration.input()) + ", "
-            + formatStack(configuration.stack()) + ", " + formatTape(configuration.output()) + ")";
+        return "( " + configuration.state() + ", " + formatInput(configuration.input()) + ", "
+            + formatStack(configuration.stack()) + ", " + formatTape(configuration.output()) + " )";
     }
 
     public String formatStep(Step step) {
@@ -41,7 +41,7 @@ public class TransducerPrinter {
         if (input.isEmpty()) {
             return Transducer.LAMBDA;
         }
-        return String.join(" ", input.stream().map(Lexeme::text).toList());
+        return String.join("", input.stream().map(Lexeme::text).toList());
     }
 
     private String formatStack(List<String> stack) {
@@ -49,7 +49,7 @@ public class TransducerPrinter {
     }
 
     private String formatTape(List<String> output) {
-        return output.isEmpty() ? Transducer.LAMBDA : String.join(" ", output);
+        return output.isEmpty() ? Transducer.LAMBDA : String.join("", output);
     }
 
     private String joinChain(List<String> symbols) {

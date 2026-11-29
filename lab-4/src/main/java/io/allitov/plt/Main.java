@@ -85,8 +85,6 @@ public class Main {
             for (Step step : result.steps()) {
                 String stepLine = TransducerPrinter.formatStep(step);
                 console.println(stepLine);
-                log.info("tick {}: state '{}' stack '{}' output '{}'", step.number(), step.after().state(),
-                    step.after().stack(), step.after().output());
             }
             String rpn = String.join(" ", result.output());
             console.println("RPN: " + rpn);
