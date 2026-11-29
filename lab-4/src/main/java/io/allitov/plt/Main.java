@@ -78,22 +78,26 @@ public class Main {
     }
 
     static void translate(Console console, Transducer transducer, String line) {
+        console.println("Translating: " + line);
         try {
             List<Lexeme> lexemes = Lexer.tokenize(line);
             TranslationResult result = RUNNER.run(transducer, lexemes);
-            console.println("Translating: " + line);
-            for (Step step : result.steps()) {
-                String stepLine = TransducerPrinter.formatStep(step);
-                console.println(stepLine);
-            }
+            printSteps(console, result.steps());
             String rpn = String.join(" ", result.output());
             console.println("RPN: " + rpn);
             console.println("ACCEPTED: the expression has been translated (final state '"
                 + result.last().state() + "').");
             log.info("translation accepted: input '{}' -> rpn '{}'", line, rpn);
         } catch (TranslationException exception) {
+            printSteps(console, exception.getSteps());
             console.println("Error: " + exception.getMessage());
             log.warn("translation rejected: {}", exception.getMessage());
+        }
+    }
+
+    private static void printSteps(Console console, List<Step> steps) {
+        for (Step step : steps) {
+            console.println(TransducerPrinter.formatStep(step));
         }
     }
 }

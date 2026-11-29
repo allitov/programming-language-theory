@@ -25,7 +25,7 @@ public class TransducerRunner {
         while (true) {
             if (steps.size() >= STEP_LIMIT) {
                 throw new TranslationException("the step limit of " + STEP_LIMIT + " has been exceeded; "
-                    + "the transducer probably loops on λ-transitions", endPosition);
+                    + "the transducer probably loops on λ-transitions", endPosition, steps);
             }
             if (current.input().isEmpty()) {
                 Optional<Transition> lambdaMove = lookup(transducer, current, Transducer.LAMBDA);
@@ -35,7 +35,7 @@ public class TransducerRunner {
                     }
                     throw new TranslationException("the input has been fully consumed, but the transducer stopped in "
                         + "the state '" + current.state() + "', which is not a final state " + transducer.getFinalStates(),
-                        endPosition);
+                        endPosition, steps);
                 }
                 current = apply(current, lambdaMove.get(), false, steps);
                 continue;
@@ -52,7 +52,7 @@ public class TransducerRunner {
                 throw new TranslationException("no transition is defined for the configuration (state '"
                     + current.state() + "', input '" + lexeme.symbol() + "', stack top '" + stackTop
                     + "') while reading the lexeme '" + lexeme.text() + "' (position " + (lexeme.position() + 1)
-                    + "); the expression violates the syntax of arithmetic expressions", lexeme.position());
+                    + "); the expression violates the syntax of arithmetic expressions", lexeme.position(), steps);
             }
             current = apply(current, move.get(), consumed, steps);
         }
@@ -74,7 +74,6 @@ public class TransducerRunner {
         return next;
     }
 
-    /** Builds the emitted chain; the token {@code num} echoes the text of the consumed lexeme. */
     private static List<String> emit(List<String> outputTokens, String lexemeText) {
         if (outputTokens.isEmpty()) {
             return List.of();

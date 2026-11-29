@@ -18,7 +18,8 @@ gradlew.bat :lab-4:run --args="transducer.json"
 - если аргумент не задан, программа попросит ввести путь;
 - **завершение сеанса**: пустая строка или команда `exit` (регистр не важен);
 - ошибка при обработке одной строки (недопустимый символ, нарушение синтаксиса и т. п.) печатает
-  диагностику с позицией и **не завершает** работу программы.
+  все выполненные такты, затем диагностику с позицией и **не завершает** работу программы — можно
+  ввести новую строку.
 
 Требования: Java 25 (toolchain), Gradle wrapper включён. Сборка — `gradlew.bat build`,
 тесты — `gradlew.bat :lab-4:test`.
@@ -67,27 +68,30 @@ The transducer translates arithmetic expressions into reverse polish notation (R
 An empty line or the 'exit' command finishes the session.
 Enter an expression:
 Translating: 5 + 3* 2
-1) (q0, 5 + 3 * 2 ⊥, Z, λ) -> (q1, + 3 * 2 ⊥, Z, 5)
-2) (q1, + 3 * 2 ⊥, Z, 5) -> (q2, 3 * 2 ⊥, Z, 5)
-3) (q2, 3 * 2 ⊥, Z, 5) -> (q0, 3 * 2 ⊥, +Z, 5)
-4) (q0, 3 * 2 ⊥, +Z, 5) -> (q1, * 2 ⊥, +Z, 5 3)
-5) (q1, * 2 ⊥, +Z, 5 3) -> (q4, 2 ⊥, +Z, 5 3)
-6) (q4, 2 ⊥, +Z, 5 3) -> (q0, 2 ⊥, *+Z, 5 3)
-7) (q0, 2 ⊥, *+Z, 5 3) -> (q1, ⊥, *+Z, 5 3 2)
-8) (q1, ⊥, *+Z, 5 3 2) -> (q7, λ, *+Z, 5 3 2)
-9) (q7, λ, *+Z, 5 3 2) -> (q7, λ, +Z, 5 3 2 *)
-10) (q7, λ, +Z, 5 3 2 *) -> (q7, λ, Z, 5 3 2 * +)
-11) (q7, λ, Z, 5 3 2 * +) -> (q8, λ, Z, 5 3 2 * +)
+1) ( q0, 5+3*2⊥, Z, λ ) -> ( q1, +3*2⊥, Z, 5 )
+2) ( q1, +3*2⊥, Z, 5 ) -> ( q2, 3*2⊥, Z, 5 )
+3) ( q2, 3*2⊥, Z, 5 ) -> ( q0, 3*2⊥, +Z, 5 )
+4) ( q0, 3*2⊥, +Z, 5 ) -> ( q1, *2⊥, +Z, 53 )
+5) ( q1, *2⊥, +Z, 53 ) -> ( q4, 2⊥, +Z, 53 )
+6) ( q4, 2⊥, +Z, 53 ) -> ( q0, 2⊥, *+Z, 53 )
+7) ( q0, 2⊥, *+Z, 53 ) -> ( q1, ⊥, *+Z, 532 )
+8) ( q1, ⊥, *+Z, 532 ) -> ( q7, λ, *+Z, 532 )
+9) ( q7, λ, *+Z, 532 ) -> ( q7, λ, +Z, 532* )
+10) ( q7, λ, +Z, 532* ) -> ( q7, λ, Z, 532*+ )
+11) ( q7, λ, Z, 532*+ ) -> ( q8, λ, Z, 532*+ )
 RPN: 5 3 2 * +
 ACCEPTED: the expression has been translated (final state 'q8').
 Enter an expression:
 Translating: (5 + 3)*2
-1) (q0, ( 5 + 3 ) * 2 ⊥, Z, λ) -> (q0, 5 + 3 ) * 2 ⊥, (Z, λ)
+1) ( q0, (5+3)*2⊥, Z, λ ) -> ( q0, 5+3)*2⊥, (Z, λ )
 ...
 RPN: 5 3 + 2 *
 ACCEPTED: the expression has been translated (final state 'q8').
 Enter an expression:
 Translating: 5 + * 3
+1) ( q0, 5+*3⊥, Z, λ ) -> ( q1, +*3⊥, Z, 5 )
+2) ( q1, +*3⊥, Z, 5 ) -> ( q2, *3⊥, Z, 5 )
+3) ( q2, *3⊥, Z, 5 ) -> ( q0, *3⊥, +Z, 5 )
 Error: no transition is defined for the configuration (state 'q0', input '*', stack top '+') while reading the lexeme '*' (position 5); the expression violates the syntax of arithmetic expressions
 Enter an expression:
 exit

@@ -87,11 +87,6 @@ public class TransducerParser {
         }
     }
 
-    /**
-     * Splits a rule chain into atomic symbols by matching the longest declared symbol first
-     * (needed because symbols such as {@code (0} or {@code num} span several characters).
-     * λ and ε denote the empty chain.
-     */
     private List<String> splitChain(String chain, List<String> alphabet, String field, int number) {
         if (Transducer.LAMBDA.equals(chain) || Transducer.EPSILON.equals(chain)) {
             return List.of();

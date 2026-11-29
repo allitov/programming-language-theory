@@ -15,19 +15,19 @@ class TransducerPrinterTest {
         Configuration configuration = new Configuration("q1",
             List.of(new Lexeme("+", "+", 2), new Lexeme("num", "3", 4)),
             List.of("+", "Z"), List.of("5"));
-        assertThat(TransducerPrinter.format(configuration)).isEqualTo("(q1, + 3, +Z, 5)");
+        assertThat(TransducerPrinter.format(configuration)).isEqualTo("( q1, +3, +Z, 5 )");
     }
 
     @Test
     void usesLambdaForEmptyInputStackAndTape() {
         Configuration configuration = new Configuration("q8", List.of(), List.of("Z"), List.of());
-        assertThat(TransducerPrinter.format(configuration)).isEqualTo("(q8, λ, Z, λ)");
+        assertThat(TransducerPrinter.format(configuration)).isEqualTo("( q8, λ, Z, λ )");
     }
 
     @Test
-    void outputLexemesAreJoinedWithSpacesOnRendering() {
+    void outputLexemesAreJoinedWithoutSeparatorsOnRendering() {
         Configuration configuration = new Configuration("q8", List.of(), List.of("Z"), List.of("12", "345", "+"));
-        assertThat(TransducerPrinter.format(configuration)).isEqualTo("(q8, λ, Z, 12 345 +)");
+        assertThat(TransducerPrinter.format(configuration)).isEqualTo("( q8, λ, Z, 12345+ )");
     }
 
     @Test
@@ -37,7 +37,7 @@ class TransducerPrinterTest {
         Step step = new Step(1, before, after,
             new Transition("q0", "num", "Z", "q1", List.of("Z"), List.of("num")), true);
         assertThat(TransducerPrinter.formatStep(step))
-            .isEqualTo("1) (q0, 5, Z, λ) -> (q1, λ, Z, 5)");
+            .isEqualTo("1) ( q0, 5, Z, λ ) -> ( q1, λ, Z, 5 )");
     }
 
     @Test

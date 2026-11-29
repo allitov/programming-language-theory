@@ -14,6 +14,7 @@ import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
 @DisplayName("TransducerRunner: ticks, lambda-transitions, acceptance and errors")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -66,17 +67,17 @@ class TransducerRunnerTest {
         TranslationResult result = translate("5 + 3* 2");
         List<String> steps = result.steps().stream().map(TransducerPrinter::formatStep).toList();
         assertThat(steps).containsExactly(
-            "1) (q0, 5 + 3 * 2 ⊥, Z, λ) -> (q1, + 3 * 2 ⊥, Z, 5)",
-            "2) (q1, + 3 * 2 ⊥, Z, 5) -> (q2, 3 * 2 ⊥, Z, 5)",
-            "3) (q2, 3 * 2 ⊥, Z, 5) -> (q0, 3 * 2 ⊥, +Z, 5)",
-            "4) (q0, 3 * 2 ⊥, +Z, 5) -> (q1, * 2 ⊥, +Z, 5 3)",
-            "5) (q1, * 2 ⊥, +Z, 5 3) -> (q4, 2 ⊥, +Z, 5 3)",
-            "6) (q4, 2 ⊥, +Z, 5 3) -> (q0, 2 ⊥, *+Z, 5 3)",
-            "7) (q0, 2 ⊥, *+Z, 5 3) -> (q1, ⊥, *+Z, 5 3 2)",
-            "8) (q1, ⊥, *+Z, 5 3 2) -> (q7, λ, *+Z, 5 3 2)",
-            "9) (q7, λ, *+Z, 5 3 2) -> (q7, λ, +Z, 5 3 2 *)",
-            "10) (q7, λ, +Z, 5 3 2 *) -> (q7, λ, Z, 5 3 2 * +)",
-            "11) (q7, λ, Z, 5 3 2 * +) -> (q8, λ, Z, 5 3 2 * +)"
+            "1) ( q0, 5+3*2⊥, Z, λ ) -> ( q1, +3*2⊥, Z, 5 )",
+            "2) ( q1, +3*2⊥, Z, 5 ) -> ( q2, 3*2⊥, Z, 5 )",
+            "3) ( q2, 3*2⊥, Z, 5 ) -> ( q0, 3*2⊥, +Z, 5 )",
+            "4) ( q0, 3*2⊥, +Z, 5 ) -> ( q1, *2⊥, +Z, 53 )",
+            "5) ( q1, *2⊥, +Z, 53 ) -> ( q4, 2⊥, +Z, 53 )",
+            "6) ( q4, 2⊥, +Z, 53 ) -> ( q0, 2⊥, *+Z, 53 )",
+            "7) ( q0, 2⊥, *+Z, 53 ) -> ( q1, ⊥, *+Z, 532 )",
+            "8) ( q1, ⊥, *+Z, 532 ) -> ( q7, λ, *+Z, 532 )",
+            "9) ( q7, λ, *+Z, 532 ) -> ( q7, λ, +Z, 532* )",
+            "10) ( q7, λ, +Z, 532* ) -> ( q7, λ, Z, 532*+ )",
+            "11) ( q7, λ, Z, 532*+ ) -> ( q8, λ, Z, 532*+ )"
         );
         assertThat(String.join(" ", result.output())).isEqualTo("5 3 2 * +");
     }
@@ -149,6 +150,17 @@ class TransducerRunnerTest {
             // unary minus is not in the language
             org.junit.jupiter.params.provider.Arguments.of("5 * -3", "lexeme '-'", 4)
         );
+    }
+
+    @Test
+    @DisplayName("a rejected translation exposes the ticks completed before the error")
+    void exceptionCarriesCompletedSteps() {
+        TranslationException exception = catchThrowableOfType(() -> translate("5 + * 3"), TranslationException.class);
+        assertThat(exception.getSteps()).hasSize(3);
+        assertThat(TransducerPrinter.formatStep(exception.getSteps().getFirst()))
+            .isEqualTo("1) ( q0, 5+*3⊥, Z, λ ) -> ( q1, +*3⊥, Z, 5 )");
+        assertThat(TransducerPrinter.formatStep(exception.getSteps().getLast()))
+            .isEqualTo("3) ( q2, *3⊥, Z, 5 ) -> ( q0, *3⊥, +Z, 5 )");
     }
 
     @Test

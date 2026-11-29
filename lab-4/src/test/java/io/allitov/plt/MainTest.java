@@ -42,8 +42,8 @@ class MainTest {
     void sessionPrintsEveryTickAndTheResult() {
         Main.runSession(console, new Scanner("5 + 3* 2\n"), transducer);
         verify(console).println(eq("Translating: 5 + 3* 2"));
-        verify(console).println(startsWith("1) (q0, 5 + 3 * 2 ⊥, Z, λ) ->"));
-        verify(console).println(startsWith("11) (q7, λ, Z, 5 3 2 * +) ->"));
+        verify(console).println(startsWith("1) ( q0, 5+3*2⊥, Z, λ ) ->"));
+        verify(console).println(startsWith("11) ( q7, λ, Z, 532*+ ) ->"));
         verify(console).println(eq("RPN: 5 3 2 * +"));
         verify(console).println(contains("ACCEPTED"));
         verify(console).println(eq("Bye!"));
@@ -61,6 +61,17 @@ class MainTest {
     void errorInOneLineDoesNotStopTheSession() {
         assertDoesNotThrow(() -> Main.runSession(console, new Scanner("5 @ 2\n5+3\nexit\n"), transducer));
         verify(console).println(startsWith("Error:"));
+        verify(console).println(eq("RPN: 5 3 +"));
+    }
+
+    @Test
+    void errorPrintsCompletedStepsAndAllowsAnotherLine() {
+        Main.runSession(console, new Scanner("5 + * 3\n5+3\nexit\n"), transducer);
+        verify(console).println(eq("Translating: 5 + * 3"));
+        verify(console).println(eq("1) ( q0, 5+*3⊥, Z, λ ) -> ( q1, +*3⊥, Z, 5 )"));
+        verify(console).println(eq("3) ( q2, *3⊥, Z, 5 ) -> ( q0, *3⊥, +Z, 5 )"));
+        verify(console).println(startsWith("Error:"));
+        verify(console).println(eq("Translating: 5+3"));
         verify(console).println(eq("RPN: 5 3 +"));
     }
 
