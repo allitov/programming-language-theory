@@ -1,0 +1,103 @@
+package io.allitov.plt;
+
+import java.io.IOException;
+import java.nio.file.InvalidPathException;
+import java.nio.file.NoSuchFileException;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Scanner;
+
+import io.allitov.plt.console.Console;
+import io.allitov.plt.console.SystemConsole;
+import io.allitov.plt.exception.ConfigurationException;
+import io.allitov.plt.exception.TranslationException;
+import io.allitov.plt.transducer.Lexeme;
+import io.allitov.plt.transducer.Lexer;
+import io.allitov.plt.transducer.Step;
+import io.allitov.plt.transducer.Transducer;
+import io.allitov.plt.parsing.TransducerParser;
+import io.allitov.plt.transducer.TransducerPrinter;
+import io.allitov.plt.transducer.TransducerRunner;
+import io.allitov.plt.transducer.TranslationResult;
+import lombok.experimental.UtilityClass;
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
+@UtilityClass
+public class Main {
+
+    private static final TransducerRunner RUNNER = new TransducerRunner();
+
+    static void main(String[] args) {
+        try {
+            run(args);
+        } catch (IOException | ConfigurationException | IllegalArgumentException exception) {
+            log.error("Error: {}", exception.getMessage());
+            System.exit(1);
+        }
+    }
+
+    private void run(String[] args) throws IOException {
+        try (Scanner scanner = new Scanner(System.in)) {
+            Transducer transducer = loadTransducer(args, scanner);
+            log.info("{}", TransducerPrinter.summary(transducer));
+            runSession(new SystemConsole(), scanner, transducer);
+        }
+    }
+
+    static Transducer loadTransducer(String[] args, Scanner scanner) throws IOException {
+        String path = args.length > 0 ? args[0] : null;
+        if (path == null) {
+            log.info("Enter the path to the transducer json configuration file:");
+            path = scanner.nextLine().trim();
+        }
+        try {
+            return TransducerParser.parse(Path.of(path));
+        } catch (NoSuchFileException _) {
+            throw new IOException("the transducer file '" + path + "' does not exist");
+        } catch (InvalidPathException _) {
+            throw new IOException("invalid transducer file path '" + path + "'");
+        }
+    }
+
+    static void runSession(Console console, Scanner scanner, Transducer transducer) {
+        console.println("The transducer translates arithmetic expressions into reverse polish notation (RPN).");
+        console.println("An empty line or the 'exit' command finishes the session.");
+        while (true) {
+            console.println("Enter an expression:");
+            if (!scanner.hasNextLine()) {
+                break;
+            }
+            String line = scanner.nextLine().trim();
+            if (line.isEmpty() || "exit".equalsIgnoreCase(line)) {
+                break;
+            }
+            translate(console, transducer, line);
+        }
+        console.println("Bye!");
+    }
+
+    static void translate(Console console, Transducer transducer, String line) {
+        console.println("Translating: " + line);
+        try {
+            List<Lexeme> lexemes = Lexer.tokenize(line);
+            TranslationResult result = RUNNER.run(transducer, lexemes);
+            printSteps(console, result.steps());
+            String rpn = String.join(" ", result.output());
+            console.println("RPN: " + rpn);
+            console.println("ACCEPTED: the expression has been translated (final state '"
+                + result.last().state() + "').");
+            log.info("translation accepted: input '{}' -> rpn '{}'", line, rpn);
+        } catch (TranslationException exception) {
+            printSteps(console, exception.getSteps());
+            console.println("Error: " + exception.getMessage());
+            log.warn("translation rejected: {}", exception.getMessage());
+        }
+    }
+
+    private static void printSteps(Console console, List<Step> steps) {
+        for (Step step : steps) {
+            console.println(TransducerPrinter.formatStep(step));
+        }
+    }
+}
