@@ -8,7 +8,7 @@ typealias State = String
 
 class RegexpTreeToNfaConverter {
     private val transitions = mutableMapOf<State, MutableMap<Char, MutableSet<State>>>()
-    private var currentStateId = 0;
+    private var currentStateId = 0
 
     private fun createState(): State = "q${currentStateId++}"
 
@@ -47,7 +47,7 @@ class RegexpTreeToNfaConverter {
     private fun processAlt(left: RegexpTree, right: RegexpTree): Pair<State, State> {
         val a = build(left)
         val b = build(right)
-        val start = createState();
+        val start = createState()
         val final = createState()
         addEpsilon(start, a.first); addEpsilon(start, b.first)
         addEpsilon(a.second, final); addEpsilon(b.second, final)
