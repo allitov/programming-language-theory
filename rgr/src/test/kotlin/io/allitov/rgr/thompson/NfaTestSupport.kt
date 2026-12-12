@@ -1,0 +1,20 @@
+package io.allitov.rgr.thompson
+
+import io.allitov.rgr.automaton.EPSILON
+import io.allitov.rgr.automaton.Nfa
+
+/**
+ * Тестовые помощники для структурных проверок е-NКА, построенного конвертером.
+ */
+
+/** Цели е-переходов состояния (ключ EPSILON в таблице переходов). */
+fun Nfa.eps(state: State): Set<State> = transitions[state]?.get(EPSILON).orEmpty()
+
+/** Цели символьных переходов состояния по заданному символу. */
+fun Nfa.sym(state: State, symbol: Char): Set<State> = transitions[state]?.get(symbol).orEmpty()
+
+/** Все исходящие рёбра состояния в виде пар (символ, цель), включая е-переходы. */
+fun Nfa.outgoing(state: State): Set<Pair<Char, State>> =
+    transitions[state]?.flatMapTo(mutableSetOf()) { (symbol, targets) ->
+        targets.map { symbol to it }
+    }.orEmpty()
