@@ -5,12 +5,14 @@ plugins {
 group = "io.allitov"
 version = "1.0"
 
-repositories {
-    mavenCentral()
-}
-
 dependencies {
     testImplementation(kotlin("test"))
+    testImplementation(libs.assertj)
+    testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.junit.jupiter)
+    testImplementation(libs.mockito)
+
+    testRuntimeOnly(libs.junit.launcher)
 }
 
 kotlin {
