@@ -6,37 +6,29 @@ import io.allitov.rgr.regexp.RegexpTree
 
 typealias State = String
 
+typealias Fragment = Pair<State, State>
+val Fragment.start: State get() = first
+val Fragment.finish: State get() = second
+
 class RegexpTreeToNfaConverter {
-    private val transitions = mutableMapOf<State, MutableMap<Char, MutableSet<State>>>()
+
+    private val table = TransitionTable()
     private var currentStateId = 0
 
     private fun createState(): State = "q${currentStateId++}"
 
-    private fun addSymbol(from: State, symbol: Char, to: State) {
-        transitions.getOrPut(from) { mutableMapOf() }
-            .getOrPut(symbol) { mutableSetOf() } += to
-    }
-
-    private fun addEpsilon(from: State, to: State) = addSymbol(from, EPSILON, to)
-
     fun convertToNfa(tree: RegexpTree): Nfa {
-        val start = build(tree)
-        val states = mutableSetOf(start.first)
-        for ((source, row) in transitions) {
-            states += source
-            row.values.forEach { targets -> states += targets }
-        }
-        val alphabet = transitions.values.flatMapTo(mutableSetOf()) { it.keys } - EPSILON
+        val fragment = build(tree)
         return Nfa(
-            states = states,
-            alphabet = alphabet,
-            start = start.first,
-            finish = setOf(start.second),
-            transitions = transitions
+            states = setOf(fragment.start) + table.states,
+            alphabet = table.alphabet,
+            start = fragment.start,
+            finish = setOf(fragment.finish),
+            transitions = table.toMap()
         )
     }
 
-    private fun build(node: RegexpTree): Pair<State, State> = when (node) {
+    private fun build(node: RegexpTree): Fragment = when (node) {
         is RegexpTree.Alt -> processAlt(node.left, node.right)
         is RegexpTree.Concat -> processConcat(node.left, node.right)
         is RegexpTree.Star -> processStar(node.inner)
@@ -44,45 +36,66 @@ class RegexpTreeToNfaConverter {
         is RegexpTree.Empty -> processEmpty()
     }
 
-    private fun processAlt(left: RegexpTree, right: RegexpTree): Pair<State, State> {
-        val a = build(left)
-        val b = build(right)
+    private fun processAlt(left: RegexpTree, right: RegexpTree): Fragment {
+        val lFrag = build(left)
+        val rFrag = build(right)
         val start = createState()
-        val final = createState()
-        addEpsilon(start, a.first); addEpsilon(start, b.first)
-        addEpsilon(a.second, final); addEpsilon(b.second, final)
-        return start to final
+        val finish = createState()
+        table.addEpsilon(start, lFrag.start)
+        table.addEpsilon(start, rFrag.start)
+        table.addEpsilon(lFrag.finish, finish)
+        table.addEpsilon(rFrag.finish, finish)
+        return start to finish
     }
 
-    private fun processConcat(left: RegexpTree, right: RegexpTree): Pair<State, State> {
-        val a = build(left)
-        val b = build(right)
-        addEpsilon(a.second, b.first)
-        return a.first to b.second
+    private fun processConcat(left: RegexpTree, right: RegexpTree): Fragment {
+        val lFrag = build(left)
+        val rFrag = build(right)
+        table.addEpsilon(lFrag.finish, rFrag.start)
+        return lFrag.start to rFrag.finish
     }
 
-    private fun processStar(inner: RegexpTree): Pair<State, State> {
-        val a = build(inner)
+    private fun processStar(inner: RegexpTree): Fragment {
+        val frag = build(inner)
         val start = createState()
-        val final = createState()
-        addEpsilon(start, a.first); addEpsilon(a.second, final)
-        addEpsilon(start, final)
-        addEpsilon(a.second, a.first)
-        return start to final
+        val finish = createState()
+        table.addEpsilon(start, frag.start)
+        table.addEpsilon(frag.finish, finish)
+        table.addEpsilon(start, finish)
+        table.addEpsilon(frag.finish, frag.start)
+        return start to finish
     }
 
-    private fun processSymbol(symbol: RegexpTree.Symbol): Pair<State, State> {
+    private fun processSymbol(symbol: RegexpTree.Symbol): Fragment {
         val start = createState()
-        val final = createState()
-        addSymbol(start, symbol.value, final)
-        return start to final
+        val finish = createState()
+        table.addSymbol(start, symbol.value, finish)
+        return start to finish
     }
 
-    private fun processEmpty(): Pair<State, State> {
+    private fun processEmpty(): Fragment {
         val start = createState()
-        val final = createState()
-        addEpsilon(start, final)
-        return start to final
+        val finish = createState()
+        table.addEpsilon(start, finish)
+        return start to finish
+    }
+
+    private class TransitionTable {
+
+        private val table = mutableMapOf<State, MutableMap<Char, MutableSet<State>>>()
+
+        fun addSymbol(from: State, symbol: Char, to: State) {
+            table.getOrPut(from) { mutableMapOf() }
+                .getOrPut(symbol) { mutableSetOf() } += to
+        }
+
+        fun addEpsilon(from: State, to: State) = addSymbol(from, EPSILON, to)
+
+        val states: Set<State> get() = table.keys + table.values.flatMap { row -> row.values.flatten() }
+
+        val alphabet: Set<Char> get() = table.values.flatMapTo(mutableSetOf()) { it.keys } - EPSILON
+
+        fun toMap(): Map<State, Map<Char, Set<State>>> = table.mapValues { (_, row) -> row.mapValues { (_, targets) -> targets.toSet() } }
     }
 }
 
