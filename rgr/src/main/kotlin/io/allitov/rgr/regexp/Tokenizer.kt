@@ -9,7 +9,7 @@ fun String.tokenize(): List<Token> {
     for ((position, char) in this.withIndex()) {
         tokens += when (char) {
             '*' -> Token(TokenType.STAR, '*', position)
-            '/' -> Token(TokenType.PIPE, '|', position)
+            '|' -> Token(TokenType.PIPE, '|', position)
             '(' -> Token(TokenType.LPAREN, '(', position)
             ')' -> Token(TokenType.RPAREN, ')', position)
             else -> Token(TokenType.SYMBOL, char, position)
