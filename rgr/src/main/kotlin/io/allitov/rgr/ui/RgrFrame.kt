@@ -5,6 +5,7 @@ import io.allitov.rgr.converter.convertToNfa
 import io.allitov.rgr.converter.toEpsilonNfa
 import io.allitov.rgr.regexp.RegexpParser.RegexpParseException
 import io.allitov.rgr.regexp.parseRegexp
+import io.allitov.rgr.util.CalculationLog
 import io.allitov.rgr.util.GraphvizUtils
 import java.awt.BorderLayout
 import java.awt.Cursor
@@ -25,7 +26,11 @@ class RgrFrame : JFrame(TITLE) {
         font = Font(Font.MONOSPACED, Font.PLAIN, 13)
     }
     private val imagesTabs = JTabbedPane()
+    private val epsilonNfaImage = imageLabel()
+    private val nfaImage = imageLabel()
+    private val dfaImage = imageLabel()
     private var calculations = ""
+    private var steps = ""
 
     init {
         defaultCloseOperation = EXIT_ON_CLOSE
@@ -35,6 +40,13 @@ class RgrFrame : JFrame(TITLE) {
             resizeWeight = 0.4
         }, BorderLayout.CENTER)
         jMenuBar = menuBar()
+        imagesTabs.addTab("ε-НКА", scrollable(epsilonNfaImage))
+        imagesTabs.addTab("НКА", scrollable(nfaImage))
+        imagesTabs.addTab("ДКА", scrollable(dfaImage))
+        imagesTabs.setToolTipTextAt(0, "ε-НКА (алгоритм Томпсона)")
+        imagesTabs.setToolTipTextAt(1, "НКА (после устранения ε-переходов)")
+        imagesTabs.setToolTipTextAt(2, "ДКА (метод подмножеств)")
+        imagesTabs.selectedIndex = 0
         regexpField.addActionListener { build() }
         buildButton.addActionListener { build() }
         size = Dimension(FRAME_WIDTH, FRAME_HEIGHT)
@@ -53,7 +65,7 @@ class RgrFrame : JFrame(TITLE) {
         add(item("Автор") { showTextDialog("Автор", AUTHOR) })
         add(item("Тема") { showTextDialog("Тема", TOPIC) })
         add(item("Справка") { showTextDialog("Справка", HELP) })
-        add(item("Расчёты") { build() })
+        add(item("Расчёты") { showCalculations() })
         add(item("Запись результатов в файл") { saveToFile() })
     }
 
@@ -68,9 +80,10 @@ class RgrFrame : JFrame(TITLE) {
         }
         rootPane.cursor = Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR)
         try {
-            val epsilonNfa = source.parseRegexp().toEpsilonNfa()
-            val nfa = epsilonNfa.convertToNfa()
-            val dfa = nfa.convertToDfa()
+            val log = CalculationLog()
+            val epsilonNfa = source.parseRegexp().toEpsilonNfa(log)
+            val nfa = epsilonNfa.convertToNfa(log)
+            val dfa = nfa.convertToDfa(log)
             calculations = buildString {
                 appendLine("Регулярное выражение: $source")
                 appendLine()
@@ -82,11 +95,12 @@ class RgrFrame : JFrame(TITLE) {
             calcArea.caretPosition = 0
             refreshImages(
                 listOf(
-                    "ε-НКА (алгоритм Томпсона)" to GraphvizUtils.renderEpsilonNfa(epsilonNfa),
-                    "НКА (после устранения ε-переходов)" to GraphvizUtils.renderNfa(nfa),
-                    "ДКА (метод подмножеств)" to GraphvizUtils.renderDfa(dfa),
+                    epsilonNfaImage to GraphvizUtils.renderEpsilonNfa(epsilonNfa),
+                    nfaImage to GraphvizUtils.renderNfa(nfa),
+                    dfaImage to GraphvizUtils.renderDfa(dfa),
                 )
             )
+            steps = log.text
         } catch (e: RegexpParseException) {
             showError("Не удалось разобрать регулярное выражение: ${e.message}")
         } catch (_: StackOverflowError) {
@@ -98,16 +112,15 @@ class RgrFrame : JFrame(TITLE) {
         }
     }
 
-    private fun refreshImages(sections: List<Pair<String, Path>>) {
-        imagesTabs.removeAll()
-        for ((title, path) in sections) {
-            val image = JLabel(ImageIcon(path.readBytes()), JLabel.CENTER)
-            imagesTabs.addTab(title.substringBefore(" ("), scrollable(image))
-            imagesTabs.setToolTipTextAt(imagesTabs.tabCount - 1, title)
+    private fun refreshImages(images: List<Pair<JLabel, Path>>) {
+        for ((label, path) in images) {
+            label.icon = ImageIcon(path.readBytes())
         }
-        imagesTabs.selectedIndex = 0
-        imagesTabs.revalidate()
-        imagesTabs.repaint()
+    }
+
+    private fun imageLabel(): JLabel = JLabel().apply {
+        horizontalAlignment = JLabel.CENTER
+        verticalAlignment = JLabel.CENTER
     }
 
     private fun scrollable(content: JComponent): JScrollPane = JScrollPane(content).apply {
@@ -131,12 +144,20 @@ class RgrFrame : JFrame(TITLE) {
         }
     }
 
-    private fun showTextDialog(title: String, text: String) {
+    private fun showCalculations() {
+        if (steps.isEmpty()) {
+            showWarning("Расчёты ещё не выполнены. Сначала нажмите «Построить».")
+            return
+        }
+        showTextDialog("Пошаговые расчёты", steps, monospaced = true)
+    }
+
+    private fun showTextDialog(title: String, text: String, monospaced: Boolean = false) {
         val area = JTextArea(text).apply {
             isEditable = false
             lineWrap = true
             wrapStyleWord = true
-            font = Font(Font.SANS_SERIF, Font.PLAIN, 13)
+            font = Font(if (monospaced) Font.MONOSPACED else Font.SANS_SERIF, Font.PLAIN, 13)
         }
         val scroll = JScrollPane(area).apply { preferredSize = Dimension(DIALOG_WIDTH, DIALOG_HEIGHT) }
         JOptionPane.showMessageDialog(this, scroll, title, JOptionPane.INFORMATION_MESSAGE)
