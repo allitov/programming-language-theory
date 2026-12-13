@@ -12,24 +12,7 @@ import java.awt.Dimension
 import java.awt.Font
 import java.io.File
 import java.nio.file.Path
-import javax.swing.BorderFactory
-import javax.swing.ImageIcon
-import javax.swing.JButton
-import javax.swing.JComponent
-import javax.swing.JFileChooser
-import javax.swing.JFrame
-import javax.swing.JLabel
-import javax.swing.JMenuBar
-import javax.swing.JMenuItem
-import javax.swing.JOptionPane
-import javax.swing.JPanel
-import javax.swing.JScrollPane
-import javax.swing.JSplitPane
-import javax.swing.JTabbedPane
-import javax.swing.JTextArea
-import javax.swing.JTextField
-import javax.swing.UIManager
-import javax.swing.WindowConstants
+import javax.swing.*
 import kotlin.io.path.readBytes
 import kotlin.io.path.writeText
 
@@ -45,13 +28,13 @@ class RgrFrame : JFrame(TITLE) {
     private var calculations = ""
 
     init {
-        defaultCloseOperation = WindowConstants.EXIT_ON_CLOSE
+        defaultCloseOperation = EXIT_ON_CLOSE
         layout = BorderLayout(8, 8)
         add(inputPanel(), BorderLayout.NORTH)
         add(JSplitPane(JSplitPane.HORIZONTAL_SPLIT, JScrollPane(calcArea), imagesTabs).apply {
             resizeWeight = 0.4
         }, BorderLayout.CENTER)
-        setJMenuBar(menuBar())
+        jMenuBar = menuBar()
         regexpField.addActionListener { build() }
         buildButton.addActionListener { build() }
         size = Dimension(FRAME_WIDTH, FRAME_HEIGHT)
@@ -106,7 +89,7 @@ class RgrFrame : JFrame(TITLE) {
             )
         } catch (e: RegexpParseException) {
             showError("Не удалось разобрать регулярное выражение: ${e.message}")
-        } catch (e: StackOverflowError) {
+        } catch (_: StackOverflowError) {
             showError("Выражение слишком сложное: уменьшите глубину вложенности.")
         } catch (e: Exception) {
             showError("Не удалось выполнить построение: ${e.message}")
@@ -171,7 +154,7 @@ class RgrFrame : JFrame(TITLE) {
     private companion object {
         const val TITLE = "Построение ε-НКА, НКА и ДКА по регулярному выражению"
         const val DEFAULT_REGEXP = "a|bc"
-        const val RESULT_FILE_NAME = "результаты.txt"
+        const val RESULT_FILE_NAME = "results.txt"
         const val FRAME_WIDTH = 1300
         const val FRAME_HEIGHT = 820
         const val MIN_FRAME_WIDTH = 900
@@ -180,28 +163,19 @@ class RgrFrame : JFrame(TITLE) {
         const val DIALOG_WIDTH = 560
         const val DIALOG_HEIGHT = 340
         val AUTHOR = """
-            Расчётно-графическая работа
-            «Построение конечных автоматов по регулярному выражению»
-
-            Автор: allitov (io.allitov)
+            Автор: студент группы ИП-316
+            Литовкин Александр Олегович
         """.trimIndent()
         val TOPIC = """
-            Тема работы:
-            построение ε-НКА из регулярного выражения по алгоритму Томпсона,
-            преобразование ε-НКА в НКА (устранение ε-переходов) и
-            преобразование НКА в ДКА (метод подмножеств).
-
-            Для введённого регулярного выражения строятся три автомата:
-              1. ε-НКА — алгоритм Томпсона;
-              2. НКА   — устранение ε-переходов;
-              3. ДКА   — построение подмножеств состояний.
-            Каждый автомат выводится в виде графа (изображение PNG)
-            и таблицы переходов в нотации M = (Q, V, δ, q₀, F).
+            Преобразования КС-грамматик
+            Реализовать алгоритм Томпсона для построения НКА по регулярному
+            выражению. Реализовать преобразование НКА в ДКА. Все преобразования
+            выполнять поэтапно с выводом на экран. Проверить эквивалентность полученных
+            результатов, путем генерации различных цепочек.
         """.trimIndent()
         val HELP = """
             Формат ввода регулярного выражения:
               • символы входного алфавита: a, b, c, …, 0, 1, …
-                (в том числе символы + и λ — они воспринимаются как обычные символы);
               • конкатенация — запись выражений подряд: ab;
               • объединение — знак |: a|b;
               • итерация (замыкание) — знак *: a*;
@@ -217,7 +191,7 @@ class RgrFrame : JFrame(TITLE) {
 
             Пустой ввод не допускается.
         """.trimIndent()
-        val FILE_NOTE = """
+        const val FILE_NOTE = """
 
             ----------------------------------------
             Изображения автоматов сохранены в каталоге rgr/src/main/resources:
