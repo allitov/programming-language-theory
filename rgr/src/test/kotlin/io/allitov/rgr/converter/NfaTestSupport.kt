@@ -1,5 +1,6 @@
 package io.allitov.rgr.converter
 
+import io.allitov.rgr.automaton.Dfa
 import io.allitov.rgr.automaton.EPSILON
 import io.allitov.rgr.automaton.Nfa
 
@@ -30,3 +31,13 @@ fun epsilonNfa(
     val alphabet = transitions.values.flatMapTo(mutableSetOf()) { it.keys } - EPSILON
     return Nfa(states, alphabet, start, finish, transitions)
 }
+
+/** Фикстура НКА без е-переходов: состояния и алфавит выводятся из переходов, старта и финалов. */
+fun nfa(
+    start: State,
+    finish: Set<State>,
+    transitions: Map<State, Map<Char, Set<State>>>
+): Nfa = epsilonNfa(start, finish, transitions)
+
+/** Цель детерминированного перехода DFA из состояния по символу (null, если перехода нет). */
+fun Dfa.target(state: State, symbol: Char): State? = transitions[state]?.get(symbol)
