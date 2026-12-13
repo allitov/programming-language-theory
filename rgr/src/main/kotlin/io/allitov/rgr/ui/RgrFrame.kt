@@ -7,34 +7,30 @@ import io.allitov.rgr.regexp.RegexpParser.RegexpParseException
 import io.allitov.rgr.regexp.parseRegexp
 import io.allitov.rgr.util.GraphvizUtils
 import java.awt.BorderLayout
-import java.awt.Component
 import java.awt.Cursor
 import java.awt.Dimension
 import java.awt.Font
-import java.awt.Image
 import java.io.File
 import java.nio.file.Path
 import javax.swing.BorderFactory
-import javax.swing.Box
-import javax.swing.BoxLayout
 import javax.swing.ImageIcon
 import javax.swing.JButton
 import javax.swing.JComponent
 import javax.swing.JFileChooser
 import javax.swing.JFrame
 import javax.swing.JLabel
-import javax.swing.JMenu
 import javax.swing.JMenuBar
 import javax.swing.JMenuItem
 import javax.swing.JOptionPane
 import javax.swing.JPanel
 import javax.swing.JScrollPane
 import javax.swing.JSplitPane
+import javax.swing.JTabbedPane
 import javax.swing.JTextArea
 import javax.swing.JTextField
-import javax.swing.SwingUtilities
 import javax.swing.UIManager
 import javax.swing.WindowConstants
+import kotlin.io.path.readBytes
 import kotlin.io.path.writeText
 
 class RgrFrame : JFrame(TITLE) {
@@ -45,15 +41,14 @@ class RgrFrame : JFrame(TITLE) {
         isEditable = false
         font = Font(Font.MONOSPACED, Font.PLAIN, 13)
     }
-    private val imagesPanel = JPanel().apply { layout = BoxLayout(this, BoxLayout.Y_AXIS) }
-    private val imagesScroll = JScrollPane(imagesPanel)
+    private val imagesTabs = JTabbedPane()
     private var calculations = ""
 
     init {
         defaultCloseOperation = WindowConstants.EXIT_ON_CLOSE
         layout = BorderLayout(8, 8)
         add(inputPanel(), BorderLayout.NORTH)
-        add(JSplitPane(JSplitPane.HORIZONTAL_SPLIT, JScrollPane(calcArea), imagesScroll).apply {
+        add(JSplitPane(JSplitPane.HORIZONTAL_SPLIT, JScrollPane(calcArea), imagesTabs).apply {
             resizeWeight = 0.4
         }, BorderLayout.CENTER)
         setJMenuBar(menuBar())
@@ -121,43 +116,20 @@ class RgrFrame : JFrame(TITLE) {
     }
 
     private fun refreshImages(sections: List<Pair<String, Path>>) {
-        val maxWidth = imagesScroll.viewport.width
-            .takeIf { it > MIN_FRAME_WIDTH / 2 }
-            ?: DEFAULT_IMAGE_WIDTH
-        imagesPanel.removeAll()
+        imagesTabs.removeAll()
         for ((title, path) in sections) {
-            imagesPanel.add(imageSection(title, path, maxWidth))
-            imagesPanel.add(Box.createVerticalStrut(12))
+            val image = JLabel(ImageIcon(path.readBytes()), JLabel.CENTER)
+            imagesTabs.addTab(title.substringBefore(" ("), scrollable(image))
+            imagesTabs.setToolTipTextAt(imagesTabs.tabCount - 1, title)
         }
-        imagesPanel.revalidate()
-        imagesPanel.repaint()
-        SwingUtilities.invokeLater { imagesScroll.verticalScrollBar.value = 0 }
+        imagesTabs.selectedIndex = 0
+        imagesTabs.revalidate()
+        imagesTabs.repaint()
     }
 
-    private fun imageSection(title: String, path: Path, maxWidth: Int): JComponent = JPanel().apply {
-        layout = BoxLayout(this, BoxLayout.Y_AXIS)
-        alignmentX = Component.CENTER_ALIGNMENT
-        add(JLabel(title).apply {
-            alignmentX = Component.CENTER_ALIGNMENT
-            font = font.deriveFont(Font.BOLD, 14f)
-        })
-        add(JLabel(scaledIcon(path, maxWidth, IMAGE_MAX_HEIGHT)).apply { alignmentX = Component.CENTER_ALIGNMENT })
-    }
-
-    private fun scaledIcon(path: Path, maxWidth: Int, maxHeight: Int): ImageIcon {
-        val original = ImageIcon(path.toString())
-        val scale = minOf(
-            maxWidth.toDouble() / original.iconWidth.coerceAtLeast(1),
-            maxHeight.toDouble() / original.iconHeight.coerceAtLeast(1),
-            1.0,
-        )
-        return ImageIcon(
-            original.image.getScaledInstance(
-                (original.iconWidth * scale).toInt().coerceAtLeast(1),
-                (original.iconHeight * scale).toInt().coerceAtLeast(1),
-                Image.SCALE_SMOOTH,
-            )
-        )
+    private fun scrollable(content: JComponent): JScrollPane = JScrollPane(content).apply {
+        verticalScrollBar.unitIncrement = SCROLL_UNIT
+        horizontalScrollBar.unitIncrement = SCROLL_UNIT
     }
 
     private fun saveToFile() {
@@ -204,8 +176,7 @@ class RgrFrame : JFrame(TITLE) {
         const val FRAME_HEIGHT = 820
         const val MIN_FRAME_WIDTH = 900
         const val MIN_FRAME_HEIGHT = 600
-        const val IMAGE_MAX_HEIGHT = 440
-        const val DEFAULT_IMAGE_WIDTH = 680
+        const val SCROLL_UNIT = 24
         const val DIALOG_WIDTH = 560
         const val DIALOG_HEIGHT = 340
         val AUTHOR = """
