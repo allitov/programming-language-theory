@@ -18,7 +18,7 @@ class Nfa(
         return current.any { it in finish }
     }
 
-    private fun epsilonClosure(states: Set<State>): Set<State> {
+    fun epsilonClosure(states: Set<State>): Set<State> {
         val closure = states.toMutableSet()
         val queue = ArrayDeque(states)
         while (queue.isNotEmpty()) {
