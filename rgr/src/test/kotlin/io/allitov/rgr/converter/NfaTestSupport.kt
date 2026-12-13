@@ -18,3 +18,15 @@ fun Nfa.outgoing(state: State): Set<Pair<Char, State>> =
     transitions[state]?.flatMapTo(mutableSetOf()) { (symbol, targets) ->
         targets.map { symbol to it }
     }.orEmpty()
+
+/** Фикстура е-NКА: состояния и алфавит выводятся из переходов, старта и финалов. */
+fun epsilonNfa(
+    start: State,
+    finish: Set<State>,
+    transitions: Map<State, Map<Char, Set<State>>>
+): Nfa {
+    val states = mutableSetOf(start) + finish +
+        transitions.keys + transitions.values.flatMap { it.values.flatten() }
+    val alphabet = transitions.values.flatMapTo(mutableSetOf()) { it.keys } - EPSILON
+    return Nfa(states, alphabet, start, finish, transitions)
+}
