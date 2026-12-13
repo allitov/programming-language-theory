@@ -1,4 +1,4 @@
-package io.allitov.rgr.thompson
+package io.allitov.rgr.converter
 
 import io.allitov.rgr.automaton.EPSILON
 import io.allitov.rgr.automaton.Nfa
@@ -10,14 +10,14 @@ typealias Fragment = Pair<State, State>
 val Fragment.start: State get() = first
 val Fragment.finish: State get() = second
 
-class RegexpTreeToNfaConverter {
+class RegexpTreeToEpsilonNfaConverter {
 
     private val table = TransitionTable()
     private var currentStateId = 0
 
     private fun createState(): State = "q${currentStateId++}"
 
-    fun convertToNfa(tree: RegexpTree): Nfa {
+    fun convertToEpsilonNfa(tree: RegexpTree): Nfa {
         val fragment = build(tree)
         return Nfa(
             states = setOf(fragment.start) + table.states,
@@ -99,4 +99,4 @@ class RegexpTreeToNfaConverter {
     }
 }
 
-fun RegexpTree.toEpsilonNfa(): Nfa = RegexpTreeToNfaConverter().convertToNfa(this)
+fun RegexpTree.toEpsilonNfa(): Nfa = RegexpTreeToEpsilonNfaConverter().convertToEpsilonNfa(this)

@@ -1,11 +1,11 @@
-package io.allitov.rgr.thompson
+package io.allitov.rgr.converter
 
 import io.allitov.rgr.automaton.EPSILON
 import io.allitov.rgr.regexp.parseRegexp
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
-class RegexpTreeToNfaConverterStructureTest {
+class RegexpTreeToEpsilonNfaConverterStructureTest {
 
     // Базовые фрагменты
 

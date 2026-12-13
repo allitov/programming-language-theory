@@ -1,4 +1,4 @@
-package io.allitov.rgr.thompson
+package io.allitov.rgr.converter
 
 import io.allitov.rgr.automaton.EPSILON
 import io.allitov.rgr.automaton.Nfa

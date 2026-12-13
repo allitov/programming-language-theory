@@ -1,10 +1,10 @@
-package io.allitov.rgr.thompson
+package io.allitov.rgr.converter
 
 import io.allitov.rgr.regexp.parseRegexp
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
-class RegexpTreeToNfaConverterAcceptanceTest {
+class RegexpTreeToEpsilonNfaConverterAcceptanceTest {
 
     @Test
     fun `symbol accepts exactly that symbol`() {
