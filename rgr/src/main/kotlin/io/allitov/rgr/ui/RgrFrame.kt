@@ -1,11 +1,14 @@
 package io.allitov.rgr.ui
 
+import io.allitov.rgr.automaton.Dfa
+import io.allitov.rgr.automaton.Nfa
 import io.allitov.rgr.converter.convertToDfa
 import io.allitov.rgr.converter.convertToNfa
 import io.allitov.rgr.converter.toEpsilonNfa
 import io.allitov.rgr.regexp.RegexpParser.RegexpParseException
 import io.allitov.rgr.regexp.parseRegexp
 import io.allitov.rgr.util.CalculationLog
+import io.allitov.rgr.util.ChainGenerator
 import io.allitov.rgr.util.GraphvizUtils
 import java.awt.BorderLayout
 import java.awt.Cursor
@@ -61,6 +64,38 @@ class RgrFrame : JFrame(TITLE) {
         add(buildButton, BorderLayout.EAST)
     }
 
+    private fun checkChains(source: String, epsilonNfa: Nfa, nfa: Nfa, dfa: Dfa, log: CalculationLog) {
+        log.section("Проверка эквивалентности автоматов на цепочках")
+        val chains = ChainGenerator.generateChains(source)
+        if (chains.isEmpty()) {
+            log.step("цепочки не сгенерированы")
+            return
+        }
+        log.step(
+            "сгенерированные цепочки (не более ${ChainGenerator.DEFAULT_CHAIN_COUNT}, " +
+                "максимальная длина ${ChainGenerator.DEFAULT_MAX_LENGTH}): " +
+                chains.joinToString(", ") { displayChain(it) }
+        )
+        var consistent = true
+        for (chain in chains) {
+            val answers = listOf(
+                epsilonNfa.accept(chain) to "ε-НКА",
+                nfa.accept(chain) to "НКА",
+                dfa.accept(chain) to "ДКА",
+            )
+            if (answers.map { it.first }.toSet().size > 1) consistent = false
+            log.step("цепочка ${displayChain(chain)}: " + answers.joinToString(", ") { (accepted, name) -> "$name = ${accepted.yesNo()}" })
+        }
+        log.step(
+            if (consistent) "результат: ответы всех трёх автоматов совпали на всех цепочках — преобразования эквивалентны"
+            else "результат: обнаружено расхождение ответов — автоматы не эквивалентны"
+        )
+    }
+
+    private fun displayChain(chain: String): String = if (chain.isEmpty()) "λ" else "'$chain'"
+
+    private fun Boolean.yesNo(): String = if (this) "да" else "нет"
+
     private fun menuBar(): JMenuBar = JMenuBar().apply {
         add(item("Автор") { showTextDialog("Автор", AUTHOR) })
         add(item("Тема") { showTextDialog("Тема", TOPIC) })
@@ -84,6 +119,7 @@ class RgrFrame : JFrame(TITLE) {
             val epsilonNfa = source.parseRegexp().toEpsilonNfa(log)
             val nfa = epsilonNfa.convertToNfa(log)
             val dfa = nfa.convertToDfa(log)
+            checkChains(source, epsilonNfa, nfa, dfa, log)
             calculations = buildString {
                 appendLine("Регулярное выражение: $source")
                 appendLine()
