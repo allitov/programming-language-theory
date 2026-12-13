@@ -6,6 +6,10 @@ group = "io.allitov"
 version = "1.0"
 
 dependencies {
+    implementation(libs.graphviz)
+
+    runtimeOnly(libs.graphviz.j2v8.windows)
+
     testImplementation(kotlin("test"))
     testImplementation(libs.assertj)
     testImplementation(platform(libs.junit.bom))

@@ -8,6 +8,8 @@ mockito = "5.24.0"
 jackson = "3.3.0"
 apache-lang = "3.22.0"
 apache-collections = "4.6.0"
+graphviz = "0.18.1"
+j2v8 = "4.6.0"
 
 [libraries]
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junitBom" }
@@ -20,6 +22,8 @@ mockito = { module = "org.mockito:mockito-junit-jupiter", version.ref = "mockito
 jackson = { module = "tools.jackson.core:jackson-databind", version.ref = "jackson" }
 apache-lang = { module = "org.apache.commons:commons-lang3", version.ref ="apache-lang" }
 apache-collections = { module = "org.apache.commons:commons-collections4", version.ref = "apache-collections" }
+graphviz = { module = "guru.nidi:graphviz-kotlin", version.ref = "graphviz" }
+graphviz-j2v8-windows = { module = "guru.nidi.com.eclipsesource.j2v8:j2v8_win32_x86_64", version.ref = "j2v8" }
 
 [plugins]
 lombok = { id = "io.freefair.lombok", version.ref = "lombok" }
