@@ -3,6 +3,7 @@ package io.allitov.rgr.converter
 import io.allitov.rgr.automaton.EPSILON
 import io.allitov.rgr.automaton.Nfa
 import io.allitov.rgr.regexp.RegexpTree
+import io.allitov.rgr.util.CalculationLog
 
 typealias State = String
 
@@ -10,7 +11,11 @@ typealias Fragment = Pair<State, State>
 val Fragment.start: State get() = first
 val Fragment.finish: State get() = second
 
-class RegexpTreeToEpsilonNfaConverter {
+private fun Fragment.describe(): String = "[$start → $finish]"
+
+private fun states(vararg states: State): String = states.sorted().joinToString(",", "{", "}")
+
+class RegexpTreeToEpsilonNfaConverter(private val log: CalculationLog? = null) {
 
     private val table = TransitionTable()
     private var currentStateId = 0
@@ -18,7 +23,9 @@ class RegexpTreeToEpsilonNfaConverter {
     private fun createState(): State = "q${currentStateId++}"
 
     fun convertToEpsilonNfa(tree: RegexpTree): Nfa {
+        log?.section("Построение ε-НКА из регулярного выражения (алгоритм Томпсона)")
         val fragment = build(tree)
+        log?.step("результат: ε-НКА готов (вход ${fragment.start}, выход ${fragment.finish})")
         return Nfa(
             states = setOf(fragment.start) + table.states,
             alphabet = table.alphabet,
@@ -45,6 +52,8 @@ class RegexpTreeToEpsilonNfaConverter {
         table.addEpsilon(start, rFrag.start)
         table.addEpsilon(lFrag.finish, finish)
         table.addEpsilon(rFrag.finish, finish)
+        log?.step("объединение ${lFrag.describe()} + ${rFrag.describe()}: δ($start, ε) = ${states(lFrag.start, rFrag.start)}, " +
+            "δ(${lFrag.finish}, ε) = {$finish}, δ(${rFrag.finish}, ε) = {$finish} → фрагмент ${(start to finish).describe()}")
         return start to finish
     }
 
@@ -52,6 +61,8 @@ class RegexpTreeToEpsilonNfaConverter {
         val lFrag = build(left)
         val rFrag = build(right)
         table.addEpsilon(lFrag.finish, rFrag.start)
+        log?.step("конкатенация ${lFrag.describe()} + ${rFrag.describe()}: δ(${lFrag.finish}, ε) = {${rFrag.start}} " +
+            "→ фрагмент ${(lFrag.start to rFrag.finish).describe()}")
         return lFrag.start to rFrag.finish
     }
 
@@ -63,6 +74,8 @@ class RegexpTreeToEpsilonNfaConverter {
         table.addEpsilon(frag.finish, finish)
         table.addEpsilon(start, finish)
         table.addEpsilon(frag.finish, frag.start)
+        log?.step("итерация ${frag.describe()}: δ($start, ε) = ${states(frag.start, finish)}, " +
+            "δ(${frag.finish}, ε) = ${states(finish, frag.start)} → фрагмент ${(start to finish).describe()}")
         return start to finish
     }
 
@@ -70,6 +83,7 @@ class RegexpTreeToEpsilonNfaConverter {
         val start = createState()
         val finish = createState()
         table.addSymbol(start, symbol.value, finish)
+        log?.step("символ '${symbol.value}': δ($start, ${symbol.value}) = {$finish} → фрагмент ${(start to finish).describe()}")
         return start to finish
     }
 
@@ -77,6 +91,7 @@ class RegexpTreeToEpsilonNfaConverter {
         val start = createState()
         val finish = createState()
         table.addEpsilon(start, finish)
+        log?.step("λ: δ($start, ε) = {$finish} → фрагмент ${(start to finish).describe()}")
         return start to finish
     }
 
@@ -99,4 +114,4 @@ class RegexpTreeToEpsilonNfaConverter {
     }
 }
 
-fun RegexpTree.toEpsilonNfa(): Nfa = RegexpTreeToEpsilonNfaConverter().convertToEpsilonNfa(this)
+fun RegexpTree.toEpsilonNfa(log: CalculationLog? = null): Nfa = RegexpTreeToEpsilonNfaConverter(log).convertToEpsilonNfa(this)
