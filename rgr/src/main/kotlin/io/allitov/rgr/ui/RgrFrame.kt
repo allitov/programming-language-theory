@@ -4,6 +4,7 @@ import io.allitov.rgr.automaton.Dfa
 import io.allitov.rgr.automaton.Nfa
 import io.allitov.rgr.converter.convertToDfa
 import io.allitov.rgr.converter.convertToNfa
+import io.allitov.rgr.converter.removeUnreachableStates
 import io.allitov.rgr.converter.toEpsilonNfa
 import io.allitov.rgr.regexp.RegexpParser.RegexpParseException
 import io.allitov.rgr.regexp.parseRegexp
@@ -47,7 +48,7 @@ class RgrFrame : JFrame(TITLE) {
         imagesTabs.addTab("НКА", scrollable(nfaImage))
         imagesTabs.addTab("ДКА", scrollable(dfaImage))
         imagesTabs.setToolTipTextAt(0, "ε-НКА (алгоритм Томпсона)")
-        imagesTabs.setToolTipTextAt(1, "НКА (после устранения ε-переходов)")
+        imagesTabs.setToolTipTextAt(1, "НКА (после устранения ε-переходов и недостижимых состояний)")
         imagesTabs.setToolTipTextAt(2, "ДКА (метод подмножеств)")
         imagesTabs.selectedIndex = 0
         regexpField.addActionListener { build() }
@@ -117,7 +118,7 @@ class RgrFrame : JFrame(TITLE) {
         try {
             val log = CalculationLog()
             val epsilonNfa = source.parseRegexp().toEpsilonNfa(log)
-            val nfa = epsilonNfa.convertToNfa(log)
+            val nfa = epsilonNfa.convertToNfa(log).removeUnreachableStates(log)
             val dfa = nfa.convertToDfa(log)
             checkChains(source, epsilonNfa, nfa, dfa, log)
             calculations = buildString {

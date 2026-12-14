@@ -49,6 +49,39 @@ class EpsilonNfaToNfaConverter(private val log: CalculationLog? = null) {
             transitions = transitions
         )
     }
+
+    fun removeUnreachableStates(nfa: Nfa): Nfa {
+        log?.section("Минимизация НКА: удаление недостижимых состояний")
+        val reachable = mutableSetOf(nfa.start)
+        val queue = ArrayDeque<State>().apply { addLast(nfa.start) }
+        while (queue.isNotEmpty()) {
+            val state = queue.removeFirst()
+            for (targets in nfa.transitions[state]?.values.orEmpty()) {
+                for (target in targets) {
+                    if (reachable.add(target)) queue.addLast(target)
+                }
+            }
+        }
+        val finish = nfa.finish.filterTo(mutableSetOf()) { it in reachable }
+        log?.let { logger ->
+            logger.step("достижимые состояния: ${CalculationLog.formatStates(reachable)}")
+            val removed = nfa.states - reachable
+            logger.step(
+                if (removed.isEmpty()) "недостижимые состояния отсутствуют"
+                else "удалены недостижимые состояния: ${CalculationLog.formatStates(removed)}"
+            )
+            logger.step("результат: НКА из ${reachable.size} состояний, заключительные ${CalculationLog.formatStates(finish)}")
+        }
+        return Nfa(
+            states = reachable,
+            alphabet = nfa.alphabet,
+            start = nfa.start,
+            finish = finish,
+            transitions = nfa.transitions.filterKeys { it in reachable }
+        )
+    }
 }
 
 fun Nfa.convertToNfa(log: CalculationLog? = null): Nfa = EpsilonNfaToNfaConverter(log).convertToNfa(this)
+
+fun Nfa.removeUnreachableStates(log: CalculationLog? = null): Nfa = EpsilonNfaToNfaConverter(log).removeUnreachableStates(this)

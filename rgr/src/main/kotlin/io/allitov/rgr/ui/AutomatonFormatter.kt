@@ -17,7 +17,7 @@ object AutomatonFormatter {
 
     fun formatNfa(nfa: Nfa): String =
         format(
-            "НКА (после устранения ε-переходов)",
+            "НКА (после устранения ε-переходов и недостижимых состояний)",
             nfa,
             nfa.transitions.mapValues { (_, row) -> row.filterKeys { it != EPSILON } },
             withEpsilon = false
